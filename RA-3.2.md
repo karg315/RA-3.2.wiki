@@ -105,31 +105,194 @@ A continuación se presenta el diagrama de actividades del sistema:
 
 ---
 
-## Task 1 – Códigos de los microcontroladores
+## Task 1 – Códigos y conexiones de los microcontroladores
 ### Descripción
-Se diseñaron 3 códigos para los 3 dispositivos requeridos en el sistema, uno para Arduino Uno, uno para Arduino Nano y otro para Python.  
-El HMI incluye:
-- Representación gráfica de una simplificación del sistema de un tanque.  
-- Indicadores visuales para cada nivel posible en el que pueden estar los líquidos químicos.  
-- Botones de prueba para activar y desactivar las señales de nivel.
+Se diseñaron 3 códigos para los 3 dispositivos requeridos en el sistema, uno para Arduino Uno, uno para Arduino Nano y otro para Python. 
+#### Códigos documentados exhaustivamente con ayuda de IA 
+ 
+### -Arduino Nano:  
+```
+#include <Wire.h>
 
-### Pasos Realizados 
-1. Creación de la interfaz en CODESYS con variables de entrada y salida.  
-2. Implementación de la lógica combinacional en lenguaje Ladder para controlar los indicadores.
+#define SLAVE_ADDR 0x08  // Dirección I2C del esclavo (configurable)
+#define SENSOR_PIN A0    // Pin analógico para el sensor LM35
 
-<p align="center">
-<img width="1286" height="419" alt="Imagen 6. Diagrama Ladder implementado en CODESYS." src="https://github.com/user-attachments/assets/e5f7e030-67a9-488b-bc77-06693ce66446" />  
-</p>
-<p align="center">  
-<em>Imagen 6. Diagrama Ladder implementado en CODESYS.</em>
-</p>  
+float temperature = 0;  // Variable global para almacenar la temperatura (°C)
 
-<p align="center">
-  <img width="880" height="440" alt="Imagen 7. HMI implementado en CODESYS." src="https://github.com/user-attachments/assets/62a97e31-d13d-4aea-9486-80920684d7be" />
-</p>
-<p align="center">
-  <em>Imagen 7. HMI implementado en CODESYS.</em>
-</p>
+void setup() {
+  Wire.begin(SLAVE_ADDR);       // Inicializar I2C como esclavo con dirección 0x08
+  Wire.onRequest(sendTemperature);  // Registrar callback para envíos solicitados
+}
+
+void loop() {
+  int sensorValue = analogRead(SENSOR_PIN);  // Leer valor ADC (0-1023)
+  
+  // Cálculo de temperatura para LM35: 10mV/°C, referencia 5V, ADC 10 bits
+  // Fórmula: (ADC * Vref * 1000 / 1024) / 10 = (ADC * 5.0 * 100.0) / 1024.0
+  temperature = (sensorValue * 5.0 * 100.0) / 1024.0;
+  
+  delay(1000);  // Esperar 1 segundo para muestreo periódico
+}
+
+void sendTemperature() {
+  char buffer[8];  // Buffer para string de 8 bytes (suficiente para "XXX.X\0")
+  dtostrf(temperature, 5, 1, buffer);  // Convertir float a string: 5 chars total, 1 decimal
+  Wire.write(buffer);  // Enviar buffer via I2C al maestro
+}
+```
+Conexión de pines del Arduino Nano:  
+
+| Pin | Conexión | Descripción |
+|-----|----------|-------------|
+| A0 | Entrada del LM35 | Lectura analógica de voltaje de temperatura (10 mV/°C). |
+| A4 (SDA) | Bus I2C (SDA -> A4 maestro) | Línea de datos I2C. |
+| A5 (SCL) | Bus I2C (SCL -> A5 maestro) | Línea de reloj I2C. |
+| 5V | Alimentación VCC | Fuente de 5V regulada. |
+| GND | GND LM35 y bus I2C | Tierra común. |
+
+### -Arduino Uno R3:
+```
+#include <Wire.h>                    // Librería para comunicación I2C
+#include <Adafruit_GFX.h>            // Librería gráfica para OLED (base)
+#include <Adafruit_SSD1306.h>        // Librería específica para SSD1306 OLED
+
+#define SLAVE_ADDR 0x08                 // Dirección I2C del esclavo (Nano)
+#define LED_PIN 7                       // Pin digital para LED actuador
+
+#define SCREEN_WIDTH 128                // Ancho de pantalla OLED (píxeles)
+#define SCREEN_HEIGHT 64                // Alto de pantalla OLED (píxeles)
+#define OLED_ADDR 0x3C                  // Dirección I2C del OLED
+
+// Inicializar objeto display con I2C (Wire), sin pin de reset (-1)
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
+
+float temperature = 0.0;             // Variable global para temperatura (°C)
+
+void setup() {
+  Serial.begin(9600);                // Inicializar comunicación serial a 9600 baud
+  Wire.begin();                      // Inicializar I2C como maestro
+
+  pinMode(LED_PIN, OUTPUT);          // Configurar pin LED como salida
+  digitalWrite(LED_PIN, LOW);        // Apagar LED inicialmente
+
+  // Inicializar OLED; si falla, imprimir error y detener
+  if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
+    Serial.println(F("Fallo al inicializar OLED"));
+    for (;;);                       // Bucle infinito en caso de error
+  }
+
+  display.clearDisplay();            // Limpiar buffer de display
+  display.setTextSize(1);            // Tamaño de texto pequeño
+  display.setTextColor(SSD1306_WHITE); // Color blanco
+  display.setCursor(0, 0);           // Cursor en esquina superior izquierda
+  display.println("Iniciando sistema..."); // Mensaje de inicio
+  display.display();                 // Actualizar pantalla
+  delay(1500);                       // Esperar 1.5s para visualización
+}
+
+void loop() {
+  Wire.requestFrom(SLAVE_ADDR, 8);   // Solicitar 8 bytes del esclavo I2C
+  String tempStr = "";               // String temporal para recibir datos
+  while (Wire.available()) {         // Leer todos los bytes disponibles
+    tempStr += (char)Wire.read();    // Concatenar chars recibidos
+  }
+
+  temperature = tempStr.toFloat();   // Convertir string a float
+
+  Serial.print("Temperatura: ");     // Imprimir vía serial para pasarela Python
+  Serial.println(temperature);
+
+  bool alerta = temperature > 30.0;  // Verificar umbral de alerta
+  digitalWrite(LED_PIN, alerta ? HIGH : LOW); // Encender/apagar LED
+
+  display.clearDisplay();            // Limpiar buffer para nueva actualización
+
+  display.setTextSize(2);            // Tamaño grande para temperatura
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);           // Cursor arriba
+  display.print(temperature, 1);     // Mostrar temp con 1 decimal
+  display.println(" C");             // Unidad °C
+
+  display.setTextSize(1);            // Tamaño pequeño para estado
+  display.setCursor(0, 32);          // Cursor en línea media
+  if (alerta) {
+    display.println("ALERTA: Alta Temperatura!"); // Mensaje de alerta
+  } else {
+    display.println("Estado: Normal"); // Mensaje normal
+  }
+
+  display.setCursor(0, 48);          // Cursor abajo
+  display.println("Transmision OK"); // Estado de transmisión
+
+  display.display();                 // Actualizar pantalla OLED
+
+  delay(1000);                       // Esperar 1 segundo para ciclo
+}
+```
+Conexión de pines:
+| Pin | Conexión | Descripción |
+|-----|----------|-------------|
+| A4 (SDA) | Bus I2C (SDA al Nano y OLED) | Línea de datos I2C. |
+| A5 (SCL) | Bus I2C (SCL al Nano y OLED) | Línea de reloj I2C. |
+| Pin 7 (D7) | Ánodo LED vía resistencia 220Ω | Salida digital para actuador LED. |
+| USB Serial | Al PC (para Python) | Comunicación serial a 9600 baudios. |
+| 5V | Alimentación VCC | Fuente regulada de 5V. |
+| GND | GND bus I2C | Tierra común. |
+
+### -Python
+```
+import serial                          # Librería para comunicación serial
+import time                            # Librería para delays y timestamps
+import requests                        # Librería para peticiones HTTP
+
+PORT = "COM3"                          # Puerto serial (ajusta según tu setup)
+BAUD = 9600                            # Baud rate (coincide con Serial.begin en Arduino)
+CHANNEL_ID = "----------"              # ID del canal ThingSpeak (reemplaza)
+API_KEY = "----------------"           # Write API Key de ThingSpeak (reemplaza)
+
+# Inicializar conexión serial con timeout de 2s
+ser = serial.Serial(PORT, BAUD, timeout=2)
+time.sleep(2)                          # Esperar estabilización de conexión
+
+print("Iniciando...\n")
+
+last_send_time = time.time()           # Timestamp de último envío a ThingSpeak
+
+while True:                            # Bucle principal infinito
+    line = ser.readline().decode(errors='ignore').strip()  # Leer línea del serial, ignorar errores de decodificación
+    if line.startswith("Temperatura:"):    # Filtrar solo líneas relevantes del Arduino
+        try:
+            temp = float(line.split(":")[1].strip())  # Extraer y convertir valor de temperatura a float
+            print(f"Temperatura leída: {temp}°C")     # Mostrar en consola cada ~1s para validación
+
+            current_time = time.time()               # Obtener tiempo actual
+            if current_time - last_send_time >= 15:  # Verificar si han pasado 15s
+                alerta = 1 if temp > 30 else 0       # Calcular alerta binaria (>30°C = 1)
+
+                # Construir URL para actualización en ThingSpeak
+                url = f"https://api.thingspeak.com/update?api_key={API_KEY}&field1={temp}&field2={alerta}"
+                r = requests.get(url)                # Enviar petición GET
+
+                if r.status_code == 200:             # Verificar respuesta exitosa
+                    print(f"Dato enviado correctamente a ThingSpeak ({temp} °C, alerta={alerta})\n")
+                else:
+                    print("Error al enviar los datos.\n")
+
+                last_send_time = current_time        # Actualizar timestamp de envío
+
+        except Exception as e:                   # Manejo genérico de errores (ej. parsing fallido)
+            print("Error al procesar:", e)
+    
+    time.sleep(1)                            # Pausa de 1s para sincronizar con Arduino y evitar saturación CPU
+```
+
+Conexión del programa Python:  
+| Parámetro | Valor | Descripción |
+|-----------|-------|-------------|
+| PORT | "COM3" | Puerto serial del Arduino Uno |
+| BAUD | 9600 | Velocidad serial |
+| CHANNEL_ID | "----------" | ID del canal ThingSpeak |
+| API_KEY | "----------------" | Write API Key de ThingSpeak |
 
 ---
 
