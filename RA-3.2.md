@@ -109,6 +109,8 @@ A continuación se presenta el diagrama de actividades del sistema:
 <em>Imagen 1. Diagrama de actividades del sistema.</em>
 </p>  
 
+### Se recomienda dar click derecho sobre la imagen, abrirla en una nueva pestaña y hacer zoom.
+
 ---
 
 ## Task 1 – Códigos y conexiones de los microcontroladores
