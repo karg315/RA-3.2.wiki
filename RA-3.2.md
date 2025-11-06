@@ -1,6 +1,7 @@
 # Actividad de Refuerzo 3.2
 ## Proyecto: 2-Layer Controller Design and Implementation and IoT Ecosystem Integration
 **Códigos, pruebas y demostración en hardware real del diseño**
+### Kevin Rodriguez
 
 ---
 
@@ -20,33 +21,74 @@
 ---
 
 ## Descripción General
-Este proyecto implementa una simulación de un sistema de control combinacional para el monitoreo de niveles de tanques de líquidos químicos.  
-La solución se desarrolló en tres etapas principales:
-1. **Simulación** mediante un HMI en **CODESYS**.  
-2. **Validación** en hardware real usando **OpenPLC** y un **Arduino UNO**.  
-3. **Documentación y demostración** a través de esta Wiki y un video final.
+Este proyecto implementa un sistema distribuido de monitoreo de temperatura utilizando una arquitectura maestro–esclavo basada en microcontroladores Arduino y comunicación I2C.
+El Arduino Nano funciona como nodo periférico (esclavo), encargado de adquirir continuamente datos de temperatura mediante un sensor LM35, procesarlos y enviarlos periódicamente al Arduino Uno, que actúa como controlador maestro.
+
+El controlador central (Arduino Uno) recibe los datos del sensor a través del protocolo I2C, además, los muestra en una pantalla OLED 0.96" y activa un LED de alerta cuando la temperatura supera los 30 °C.
+Por último, la información recolectada se transmite mediante un programa en Python a la plataforma ThingSpeak, donde los datos se almacenan y visualizan en tiempo real a través de un dashboard que incluye:
+
+- Temperatura actual.
+- Indicador de alerta por alta temperatura.
+- Gráfica histórica de las variables.
 
 ---
 
 ## Objetivos del Proyecto
-- Diseñar un HMI interactivo que represente el estado de tres tanques químicos.  
-- Implementar un control lógico que encienda indicadores de nivel (luces LED) según las señales de los sensores (señales provenientes de un DIP-Switch).  
-- Validar el sistema en hardware real, garantizando que la simulación y el montaje físico funcionen de manera equivalente.  
-- Proporcionar una documentación completa y un video demostrativo del proyecto.
+### Objetivo general
+
+Diseñar e implementar un sistema de monitoreo de temperatura distribuido con comunicación I2C entre microcontroladores Arduino y transmisión de datos a la nube mediante Python y ThingSpeak.
+
+### Objetivos específicos
+
+- Configurar la comunicación I2C entre un Arduino Uno (maestro) y un Arduino Nano (esclavo).
+- Programar el Arduino Nano para la lectura periódica de temperatura usando el sensor LM35.
+- Implementar en el Arduino Uno la recepción de datos, visualización en una pantalla OLED y activación de una alarma LED por una medida de temperatura alta(> 30 °C).
+- Desarrollar un script en Python para leer los datos del puerto serial y transmitirlos a la plataforma ThingSpeak.
+- Diseñar un dashboard en ThingSpeak que muestre la temperatura actual, alertas y una gráfica histórica de datos.
+- Validar el funcionamiento integral del sistema, asegurando una comunicación confiable entre los módulos físicos y el servicio en la nube.
 
 ---
 
 ## Arquitectura de la Solución
-El sistema se basa en:
-- CODESYS para el diseño del HMI y la lógica combinacional.  
-- OpenPLC como entorno de ejecución en tiempo real.  
-- Arduino UNO como controlador físico de entradas y salidas del sistema.  
+La arquitectura del sistema se basa en tres niveles (si se cuenta como capa adicional el programa de Python + la plataforma de ThingSpeak) y que representan las capas clásicas de un sistema IoT:  
+1. Capa 1: Sensor y nodo periférico (Nodo Esclavo – Arduino Nano)
+- Componente principal: Arduino Nano
+- Sensor: LM35 (sensor analógico de temperatura).  
 
-**Entradas:**  
-- Sensores de nivel simulados mediante un DIP-switch.  
+Funciones:
+* Leer la señal analógica del LM35 cada segundo.  
+* Convertir la lectura ADC en grados Celsius.  
+* Enviar el dato al maestro a través de I2C.  
 
-**Salidas:**  
-- Indicadores luminosos (LEDs) que representan los estados de los tanques.  
+2. Capa 2: Procesamiento y control local (Nodo Maestro – Arduino Uno)
+* Componente principal: Arduino Uno
+* Periféricos conectados:
+* * Pantalla OLED 0.96” (I2C, dirección 0x3C) para mostrar la temperatura.
+* * LED indicador en pin digital 7 para señal de alerta.  
+
+Funciones:
+* Solicitar al esclavo el dato de temperatura mediante Wire.requestFrom().
+* Mostrar la lectura en pantalla.
+* Activar el LED si la temperatura supera los 30 °C.
+* Enviar el valor al computador vía Serial para su publicación.  
+
+3. Capa 3: Conectividad y nube (Python + ThingSpeak)
+* Entorno: PC con script en Python.  
+
+Funciones:
+* Leer las líneas del puerto serial del Arduino Uno.
+* Procesar y extraer el valor numérico de temperatura.
+* Cada 15 s, enviar los datos a ThingSpeak usando una solicitud HTTP GET.  
+
+Campos en ThingSpeak:
+- field1: temperatura
+- field2: alerta (1 si T > 30 °C, 0 en caso contrario)  
+
+Dentro de ThingSpeak:
+- Visualización en tiempo real del valor actual.
+- Registro histórico y gráfico de la variable.
+- Alertas configurables según el umbral establecido.
+
 
 ---
 
@@ -58,47 +100,14 @@ De acuerdo con los recursos disponibles (y los no disponibles) se diseño el sig
 - 3. Desde el Arduino Nano se manda por I2C a un Arduino Uno R3 que actúa como el microcontrolador controlador, desde donde se envía la señal recibida a 3 dispositivos distintos, el primero es una pantalla OLED de 0.96" donde se mostrará el valor de la temperatura en tiempo real (actualización de 1 seg) y el estado del sistema, con dos posibles estados, normal y en alerta por alta temperatura (> 30°C). El segundo dispositivo es un led, que al igual que la pantalla, muestra el estado de alerta del sistema por alta temperatura encendiéndose en caso tal. Por último, el tercer dispositivo es un computador, al cual se llega desde comunicación Serial por medio de un cable USB, y desde donde se corre un script de Python que muestra por consola cada segundo la temperatura recibida y si hay alerta o no, y cada 15 segundos se mandan a ThingSpeak estos dos parámetros.
 - 4. En ThingSpeak se crea un canal con dos campos para poder recibir el valor de la temperatura y si existe actualmente un estado de alerta en el sistema.
 
-### Pasos Realizados
-1. Introducir 1 a 1 los casos requeridos en la simulación en la página para obtener los circuitos.  
-2. Verificar los resultados.  
-3. Tener listo los resultados para pasarlos a Ladder para utilizarlo en CODESYS y OpenPLC.
-
-<p align="center"> 
-<img width="341" height="483" alt="Imagen 1. Circuito y tabla de verdad de H2 (El tanque se encuentra en un nivel de llenado adecuado)." src="https://github.com/user-attachments/assets/69ef4682-5bf9-41e0-a72d-7bdad70a7535" />
-</p>
-<p align="center">  
-<em>Imagen 1. Circuito y tabla de verdad de H2 (El tanque se encuentra en un nivel de llenado adecuado).</em>
-</p>  
-
-<p align="center"> 
-<img width="328" height="476" alt="Imagen 2. Circuito y tabla de verdad de H2 (El tanque se encuentra en un nivel de llenado bajo)." src="https://github.com/user-attachments/assets/403bed73-614e-4469-afc4-6c0bd57e79f9" />
-<p align="center">  
-<em>Imagen 2. Circuito y tabla de verdad de H2 (El tanque se encuentra en un nivel de llenado bajo).</em>
-</p>  
-
-<p align="center"> 
-<img width="317" height="469" alt="Imagen 3. Circuito y tabla de verdad de H3 (El tanque se encuentra en un nivel de llenado muy alto)." src="https://github.com/user-attachments/assets/f7a19f33-8c8c-40fd-86eb-c816b48a4bac" />
-<p align="center">  
-<em>Imagen 3. Circuito y tabla de verdad de H3 (El tanque se encuentra en un nivel de llenado muy alto).</em>
-</p>  
-
-<p align="center"> 
-<img width="320" height="467" alt="Imagen 4. Circuito y tabla de verdad de H4 (El tanque se encuentra en un nivel de llenado completamente vacío)." src="https://github.com/user-attachments/assets/f496385e-37d8-45b8-8d29-7d6da5703d6e" />
-<p align="center">  
-<em>Imagen 4. Circuito y tabla de verdad de H4 (El tanque se encuentra en un nivel de llenado completamente vacío).</em>
-</p>  
-
-<p align="center"> 
-<img width="475" height="615" alt="Imagen 5. Circuito y tabla de verdad de H5 (El tanque se encuentra en un nivel de error)." src="https://github.com/user-attachments/assets/47a9ed59-4a5f-4568-836d-6d193a585160" />
-<p align="center">  
-<em>Imagen 5. Circuito y tabla de verdad de H5 (El tanque se encuentra en un nivel de error).</em>
-</p>  
+A continuación se presenta el diagrama de actividades del sistema:
+<img width="100%" height="auto" alt="diagrama actividades" src="https://github.com/user-attachments/assets/e902fc1d-a264-49d6-a978-b2897fc5d07e" />
 
 ---
 
-## Task 1 – HMI en CODESYS
+## Task 1 – Códigos de los microcontroladores
 ### Descripción
-Se diseñó un **Human-Machine Interface (HMI)** en CODESYS para simular el proceso de monitoreo.  
+Se diseñaron 3 códigos para los 3 dispositivos requeridos en el sistema, uno para Arduino Uno, uno para Arduino Nano y otro para Python.  
 El HMI incluye:
 - Representación gráfica de una simplificación del sistema de un tanque.  
 - Indicadores visuales para cada nivel posible en el que pueden estar los líquidos químicos.  
@@ -186,20 +195,19 @@ Una vez completada la simulación, se procedió a validar el sistema en hardware
 
 ## Task 3 – Documentación en Wiki
 Toda la información técnica se presenta en este repositorio de GitHub en formato **Markdown**, incluyendo:
-- Explicación de la lógica combinacional.  
-- Diagramas Ladder del programa en CODESYS y OpenPLC.  
-- Esquemas de cableado del montaje físico.  
-- Fotografías y capturas de pantalla del HMI y de las pruebas.
+- Detalle de la arquitectura del sistema.  
+- Códigos de Arduino Uno, Arduino Nano y Python.  
+- Fotografías y capturas de pantalla.
 
 ---
 
 ## Task 4 – Video Demostrativo
-Se elaboró un video de 10 minutos mostrando:
-- La simulación en CODESYS y su HMI.  
-- El funcionamiento de la lógica Ladder.  
-- La prueba en hardware real con OpenPLC y Arduino.  
+Se elaboró un video de 5 minutos mostrando:
+- Los diferentes elementos de hardware que componen el sistema.  
+- El funcionamiento en caso de presentarse alta temperatura (> 30°C).  
+- La trasmisión de datos en tiempo real al dashboard de ThingSpeak.  
 
-> Enlace: [Video Explicativo](https://youtu.be/DqOBbfIZxhE)
+> Enlace: [Video Explicativo](https://www.youtube.com/watch?v=X_zAAuoODGk)
 
 ---
 
@@ -207,13 +215,16 @@ Se elaboró un video de 10 minutos mostrando:
 | Elemento | Cantidad |
 |----------|----------|
 | Arduino UNO R3 | 1 |
+| Arduino Nano | 1 |
 | Protoboard | 1 |
-| DIP-switch de 4 posiciones | 1 |
-| Resistencias 10 kΩ (pull-down) | 3 |
-| LEDs (rojo/armarillo/verde) | 5 |
-| Resistencias 220-330 Ω | 5 |
+| LED Rojo | 1 |
+| Sensor LM35 | 1 |
+| Display 0.96" | 1 |
+| Resistencia 220\(\Omega \) | 1 |
 | Jumpers macho-macho | Varios |
+| Jumpers macho-hembra | 3 |
 | Cable USB | 1 |
+| Computador con Python | 1 |
 
 ---
 
@@ -227,6 +238,6 @@ Se elaboró un video de 10 minutos mostrando:
 ---
 
 ## Referencias
-- [Direccionamiento Físico de OpenPLC](https://autonomylogic.com/docs/2-4-physical-addressing/)
-- [Esquemas y tablas de verdad de 32x8.com](http://www.32x8.com/index.html)
+- [Direccionamiento Físico de Arduino Uno R3](https://mischianti.org/arduino-uno-rev-3-high-resolution-pinout-datasheet-and-specs/)
+- [Direccionamiento Físico de Arduino Nano](https://mischianti.org/arduino-nano-high-resolution-pinout-datasheet-and-specs/)
 ---
