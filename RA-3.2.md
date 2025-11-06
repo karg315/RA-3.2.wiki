@@ -10,10 +10,11 @@
 - [Objetivos del Proyecto](#objetivos-del-proyecto)
 - [Arquitectura de la Solución](#arquitectura-de-la-solución)
 - [Task 0 – Diseño del sistema](#task-0--diseño-del-sistema)
-- [Task 1 – Códigos de los microcontroladores](#task-1--códigos-de-los-microcontroladores)
+- [Task 1 – Códigos y conexiones de los microcontroladores](#task-1--códigos-y-conexiones-de-los-microcontroladores)
 - [Task 2 – Configuración de la cuenta de ThingSpeak](#task-2--configuración-de-la-cuenta-de-thingspeak)
 - [Task 3 – Pruebas](#task-3--pruebas)
-- [Task 4 – Video Demostrativo](#task-4--video-demostrativo)
+- [Task 4 - Documentación en wiki](#task-4--documentación-en-wiki)
+- [Task 5 – Video Demostrativo](#task-5--video-demostrativo)
 - [Materiales de Hardware](#materiales-de-hardware)
 - [Conclusiones y Aprendizajes](#conclusiones-y-aprendizajes)
 - [Referencias](#referencias)
@@ -101,7 +102,12 @@ De acuerdo con los recursos disponibles (y los no disponibles) se diseño el sig
 - 4. En ThingSpeak se crea un canal con dos campos para poder recibir el valor de la temperatura y si existe actualmente un estado de alerta en el sistema.
 
 A continuación se presenta el diagrama de actividades del sistema:
+<p align="center">
 <img width="100%" height="auto" alt="diagrama actividades" src="https://github.com/user-attachments/assets/e902fc1d-a264-49d6-a978-b2897fc5d07e" />
+</p>
+<p align="center">  
+<em>Imagen 1. Diagrama de actividades del sistema.</em>
+</p>  
 
 ---
 
@@ -296,67 +302,97 @@ Conexión del programa Python:
 
 ---
 
-## Task 2 – Validación con OpenPLC y Hardware Real
+## Task 2 – Configuración de la cuenta de ThingSpeak
+
 ### Descripción
-Una vez completada la simulación, se procedió a validar el sistema en hardware físico.
-
-### Configuración
-- OpenPLC ejecutándose en PC.  
-- Arduino UNO configurado como dispositivo esclavo.  
-- Mapeo de entradas y salidas acorde a la cantidad real de señales.
-
-### Hardware Utilizado
-| Componente | Función |
-|------------|---------|
-| Arduino UNO R3 | Controlador principal. |
-| DIP-switch | Simulación de sensores de nivel. |
-| LEDs + resistencias | Indicadores de nivel en las salidas. |
-| Protoboard y jumpers | Conexiones eléctricas. |
-
-### Procedimiento
-1. Configuración del esquema en OpenPLC para generar el programa que convierte diagrama Ladder en código ejecutable en Arduino.  
-2. Carga del firmware en el Arduino.  
-3. Pruebas de activación y desactivación de DIP-switches verificando el encendido de los LEDs.  
+Dentro de la plataforma de ThingSpeak se procede a crear un nuevo canal, el cual va a contar con dos campos, el primero va a ser para la temperatura en grados Celsius y el segundo campo es para la alerta, la cual va a ser 1 si está activada o 0 en caso de que no sea así.  
 
 <p align="center">
-<img width="698" height="202" alt="Imagen 8. Esquema Ladder implementado en OpenPLC." src="https://github.com/user-attachments/assets/b649f00c-754b-428a-b17c-96ad0b0b704a" />  
+<img width="100%" height="auto" alt="nombre canal" src="https://github.com/user-attachments/assets/ceaa317d-3756-498b-bebf-2024909500b7" />
 </p>
-<p align="center">
-  <em>Imagen 8. Esquema Ladder implementado en OpenPLC.</em>
-</p>
+<p align="center">  
+<em>Imagen 2. Nombre e ID del canal creado.</em>
+</p>  
 
 <p align="center">
-<img width="792" height="212" alt="Imagen 9. Variables implementadas en OpenPLC." src="https://github.com/user-attachments/assets/3aefb763-2464-4cd2-85cc-daecb13ddd24" />  
+<img width="100%" height="auto" alt="campos canal" src="https://github.com/user-attachments/assets/7c48f143-52e0-42ef-8e24-774c4bc64c89" />
 </p>
-<p align="center">
-  <em>Imagen 9. Variables implementadas en OpenPLC.</em>
-</p>
-
-<p align="center">
-<img width="738" height="335" alt="Imagen 10. Esquema del cableado a realizarse en físico. (Esquema realizado en Tinkercad)." src="https://github.com/user-attachments/assets/bce15d4d-2704-4887-b358-4f29dfeea06a" />
-</p>
-<p align="center">
-  <em>Imagen 10. Esquema del cableado a realizarse en físico. (Esquema realizado en Tinkercad).</em>
-</p>
-
-<p align="center">
-<img width="1920" max-width="100%" height="auto" alt="Imagen 11. Vista #1 del circuito con Arduino Uno R3." src="https://github.com/user-attachments/assets/ec0d1d92-b62c-43b2-aca1-2e478f812da3" />  
-</p>
-<p align="center">
-  <em>Imagen 11. Vista #1 del circuito con Arduino Uno R3.</em>
-</p>
-
-<p align="center">
-<img width="1920" max-width="100%" height="auto" alt="Imagen 12. Vista #2 del circuito con Arduino Uno R3." src="https://github.com/user-attachments/assets/4aa3c3b5-eeb9-400b-b716-6773c2e8f874" />  
-</p>
-<p align="center">
-  <em>Imagen 12. Vista #2 del circuito con Arduino Uno R3.</em>
-</p>
-
+<p align="center">  
+<em>Imagen 3. Campos que están presentes en el canal.</em>
+</p>  
 
 ---
 
-## Task 3 – Documentación en Wiki
+## Task 3 – Pruebas
+Al conectar todo junto se prueba que funcione el sistema bajo condiciones normales y que se esté enviando la señal por I2C y por Serial.
+
+### Bajo condiciones normales:
+
+<p align="center"> 
+<img width="100%" height="auto" alt="sistema" src="https://github.com/user-attachments/assets/8db0a49e-f9b8-4587-8a97-04e2569b5af8" />
+</p>
+<p align="center">  
+<em>Imagen 4. Imagen del sistema bajo condiciones normales.</em>
+</p>  
+
+<p align="center">
+<img width="100%" height="auto" alt="sistema desde atras" src="https://github.com/user-attachments/assets/de7553b4-e8dc-46fc-84c4-1553bc4d05ce" />
+</p>
+<p align="center">  
+<em>Imagen 5. Imagen posterior del sistema.</em>
+</p>  
+
+<p align="center">
+<img width="100%" height="auto" alt="impresiones consola" src="https://github.com/user-attachments/assets/e80fe2aa-d611-450d-97d6-8ab34c34ce9a" />
+</p>
+<p align="center">  
+<em>Imagen 6. Impresiones en consola sobre la temperatura y cuando se envía la información a ThingSpeak.</em>
+</p>  
+
+<p align="center">
+<img width="1182" height="381" alt="graficas" src="https://github.com/user-attachments/assets/1bf59aad-8898-4cc1-bac5-4a67c8fd07a4" />
+</p>
+<p align="center">  
+<em>Imagen 7. Gráficas en ThingSpeak con los datos recibidos.</em>
+</p>  
+
+Como podemos observar, el sistema tiene un comportamiento deseado, donde se recibe correctamente la información tanto en el display I2C como en la consola Serial, además de mandar los datos cada 15seg a ThingSpeak.
+
+### Bajo condiciones de alta temperatura (las 3 primeras imágenes son sacadas del vídeo):
+
+<p align="center"> 
+<img width="100%" height="auto" alt="llama" src="https://github.com/user-attachments/assets/6ffb5e59-55e9-4146-ab79-6c912695ff38" />
+</p>
+<p align="center">  
+<em>Imagen 8. Llama debajo del sensor LM35.</em>
+</p>  
+
+<p align="center">
+<img width="100%" height="auto" alt="alerta" src="https://github.com/user-attachments/assets/8049ebf2-949d-42b0-a6f5-c1cd154e59f0" />
+</p>
+<p align="center">  
+<em>Imagen 9. Fotografía del sistema en estado de alerta, tanto el LED actuador como el display avisan del estado de alerta.</em>
+</p>  
+
+<p align="center">
+<img width="100%" height="auto" alt="consola alerta" src="https://github.com/user-attachments/assets/cb086bd2-ae6e-4037-90de-951ce4b2cd6e" />
+</p>
+<p align="center">  
+<em>Imagen 10. Consola recibiendo las señales de temperatura, donde al enviar la información a ThingSpeak avisa el estado de alerta.</em>
+</p>  
+
+<p align="center"> 
+<img width="100%" height="auto" alt="graficas 2" src="https://github.com/user-attachments/assets/980b9938-be67-4204-b851-78f79f93be9b" />
+</p>
+<p align="center">  
+<em>Imagen 11. Tablero de ThingSpeak donde se ve la variación de temperatura a lo largo del tiempo y los momentos en los que estuvo activada la alerta en el sistema.</em>
+</p>  
+
+Efectivamente bajo ambas condiciones el sistema respondió de manera adecuada, mandando las señales de alerta si la temperatura era muy alta, además, se presenta una comunicación sin problema alguno, tanto para I2C como para Serial y Https hacia ThingSpeak.
+
+---
+
+## Task 4 – Documentación en Wiki
 Toda la información técnica se presenta en este repositorio de GitHub en formato **Markdown**, incluyendo:
 - Detalle de la arquitectura del sistema.  
 - Códigos de Arduino Uno, Arduino Nano y Python.  
@@ -364,11 +400,11 @@ Toda la información técnica se presenta en este repositorio de GitHub en forma
 
 ---
 
-## Task 4 – Video Demostrativo
+## Task 5 – Video Demostrativo
 Se elaboró un video de 5 minutos mostrando:
 - Los diferentes elementos de hardware que componen el sistema.  
 - El funcionamiento en caso de presentarse alta temperatura (> 30°C).  
-- La trasmisión de datos en tiempo real al dashboard de ThingSpeak.  
+- La transmisión de datos en tiempo real al dashboard de ThingSpeak.  
 
 > Enlace: [Video Explicativo](https://www.youtube.com/watch?v=X_zAAuoODGk)
 
@@ -383,7 +419,7 @@ Se elaboró un video de 5 minutos mostrando:
 | LED Rojo | 1 |
 | Sensor LM35 | 1 |
 | Display 0.96" | 1 |
-| Resistencia 220\(\Omega \) | 1 |
+| Resistencia 220Ω | 1 |
 | Jumpers macho-macho | Varios |
 | Jumpers macho-hembra | 3 |
 | Cable USB | 1 |
@@ -392,11 +428,13 @@ Se elaboró un video de 5 minutos mostrando:
 ---
 
 ## Conclusiones y Aprendizajes
-- La integración de CODESYS con OpenPLC permite desarrollar y validar proyectos de automatización industrial de bajo costo.  
+- Se logró establecer una comunicación confiable entre dos microcontroladores mediante el protocolo I2C, permitiendo la transferencia efectiva de datos de temperatura entre el Arduino Nano y el Arduino Uno.  
+- El sistema implementado demostró la capacidad de monitorear en tiempo real la temperatura y generar alertas locales mediante un LED y una pantalla OLED.  
+- La integración del script en Python permitió extender la funcionalidad del sistema hacia la nube, publicando los datos en ThingSpeak para su visualización y análisis remoto.
 - La documentación en formato Wiki facilita la reproducibilidad del proyecto.  
-- Se comprobó la importancia de una correcta asignación de pines y resistencias para evitar falsas lecturas.
-- Verificar con calma los mensajes de error al intentar compilar el código, a veces solo es necesario descargar una librería y copiarla a la ruta en la que OpenPLC intenta compilar el código.
-- Es un martirio tener el trabajo dividido en dos computadores por que cada programa tiene su forma de guardar los archivos, y rutas diferentes, por eso, al final solo se utilizó el portátil para poder compilar el código en Arduino y el de escritorio para todo lo demás.
+El proyecto demuestra la viabilidad de construir soluciones IoT económicas y funcionales utilizando hardware de bajo costo y herramientas de software accesibles.
+- Se comprobó la importancia de una correcta asignación de pines para evitar falsas lecturas, pues en un punto del proyecto al calentar el sensor, la temperatura registrada en el sistema bajaba, por lo que se hizo cambio de sensor y se verificaron los pines asignados nuevamente.
+- Hace mucho frío en Chía como para que la temperatura ambiente sea de 17-18°C según el sensor LM35 en horas de la noche.
 
 ---
 
