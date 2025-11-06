@@ -8,10 +8,10 @@
 - [Descripción General](#descripción-general)
 - [Objetivos del Proyecto](#objetivos-del-proyecto)
 - [Arquitectura de la Solución](#arquitectura-de-la-solución)
-- [Task 0 – Diseño del sistema](#task-1--hmi-en-codesys)
-- [Task 1 – Códigos de los microcontroladores](#task-1--hmi-en-codesys)
-- [Task 2 – Configuración de la cuenta de ThingSpeak](#task-2--validación-con-openplc-y-hardware-real)
-- [Task 3 – Pruebas](#task-3--documentación-en-wiki)
+- [Task 0 – Diseño del sistema](#task-0--diseño-del-sistema)
+- [Task 1 – Códigos de los microcontroladores](#task-1--códigos-de-los-microcontroladores)
+- [Task 2 – Configuración de la cuenta de ThingSpeak](#task-2--configuración-de-la-cuenta-de-thingspeak)
+- [Task 3 – Pruebas](#task-3--pruebas)
 - [Task 4 – Video Demostrativo](#task-4--video-demostrativo)
 - [Materiales de Hardware](#materiales-de-hardware)
 - [Conclusiones y Aprendizajes](#conclusiones-y-aprendizajes)
@@ -50,15 +50,13 @@ El sistema se basa en:
 
 ---
 
-## Task 0 – Lógica combinatoria
+## Task 0 – Diseño del sistema
 ### Descripción
-Se diseñó la lógica combinatoria que rige el sistema por medio de la página [32x8.com](http://www.32x8.com/index.html).
-La página provee los siguientes elementos:
-- Mapa de Karnaugh.  
-- Identificación de grupos.  
-- Expresión de la ecuación booleana.
-- Como sería el circuito con las respectivas compuertas lógicas.
-- Tabla de verdad
+De acuerdo con los recursos disponibles (y los no disponibles) se diseño el siguiente sistema para cumplir con los requerimientos de la actividad de refuerzo:
+- 1. Un sensor LM35 captura la señal de temperatura.  
+- 2. La señal del LM35 la recibe un microcontrolador periférico Arduino Nano, donde cada segundo interpreta el valor de mV recibido desde el sensor en un dato numérico que representa la temperatura en °C.
+- 3. Desde el Arduino Nano se manda por I2C a un Arduino Uno R3 que actúa como el microcontrolador controlador, desde donde se envía la señal recibida a 3 dispositivos distintos, el primero es una pantalla OLED de 0.96" donde se mostrará el valor de la temperatura en tiempo real (actualización de 1 seg) y el estado del sistema, con dos posibles estados, normal y en alerta por alta temperatura (> 30°C). El segundo dispositivo es un led, que al igual que la pantalla, muestra el estado de alerta del sistema por alta temperatura encendiéndose en caso tal. Por último, el tercer dispositivo es un computador, al cual se llega desde comunicación Serial por medio de un cable USB, y desde donde se corre un script de Python que muestra por consola cada segundo la temperatura recibida y si hay alerta o no, y cada 15 segundos se mandan a ThingSpeak estos dos parámetros.
+- 4. En ThingSpeak se crea un canal con dos campos para poder recibir el valor de la temperatura y si existe actualmente un estado de alerta en el sistema.
 
 ### Pasos Realizados
 1. Introducir 1 a 1 los casos requeridos en la simulación en la página para obtener los circuitos.  
